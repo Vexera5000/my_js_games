@@ -1,0 +1,87 @@
+:root {
+  font-family: 'Arial Narrow', Arial, sans-serif;
+  color: #e8f4fa;
+  background: #090f17;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { user-select: none; }
+canvas { display: block; }
+
+#hud { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+#topline {
+  position: absolute; top: 24px; left: 28px;
+  color: #a9bdc8; font: 11px ui-monospace, monospace; letter-spacing: 2px;
+}
+#topline strong { color: #71d7ff; font-weight: 500; }
+#crosshair {
+  position: absolute; left: 50%; top: 50%; width: 12px; height: 12px;
+  transform: translate(-50%, -50%); border: 1px solid rgba(226, 244, 251, .92);
+  border-radius: 50%; transition: transform 100ms, border-color 100ms;
+}
+#crosshair::before, #crosshair::after { content: ''; position: absolute; background: #e2f4fb; }
+#crosshair::before { width: 1px; height: 20px; left: 4px; top: -5px; }
+#crosshair::after { width: 20px; height: 1px; left: -5px; top: 4px; }
+#crosshair.aiming { transform: translate(-50%, -50%) scale(.65); border-color: #71d7ff; }
+
+.panel {
+  position: absolute; padding: 12px 16px;
+  border: 1px solid rgba(112, 192, 222, .3);
+  background: rgba(8, 17, 25, .78);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(8px);
+}
+#health-panel { left: 26px; bottom: 24px; width: 190px; }
+.label { color: #8ca4af; font: 10px 'DM Mono', monospace; letter-spacing: 1.5px; }
+#health-value { float: right; font: 14px ui-monospace, monospace; }
+#health-track { height: 4px; margin-top: 9px; background: #26363e; }
+#health-fill { height: 100%; width: 100%; background: #71dbad; transition: width 180ms; }
+#weapon-panel { right: 26px; bottom: 24px; min-width: 230px; text-align: right; }
+#weapon-name { margin-top: 4px; color: #80d9ff; font-size: 19px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+#weapon-detail { color: #eaf5fa; font: 14px ui-monospace, monospace; }
+#weapon-detail small { color: #8ca4af; font-size: 11px; }
+#prompt {
+  position: absolute; bottom: 20%; left: 50%; transform: translateX(-50%);
+  padding: 8px 13px; border: 1px solid rgba(112, 192, 222, .4);
+  background: rgba(8, 17, 25, .86); font: 12px ui-monospace, monospace;
+  letter-spacing: .3px; opacity: 0; transition: opacity 120ms;
+}
+#prompt.visible { opacity: 1; }
+#hit-flash {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(ellipse, transparent 46%, rgba(114, 221, 255, .36) 100%);
+  transition: opacity 80ms;
+}
+#hit-flash.visible { opacity: 1; }
+
+#start-screen {
+  position: fixed; inset: 0; z-index: 5; display: grid; place-items: center;
+  padding: 20px; background: radial-gradient(ellipse at 50% 40%, rgba(25, 52, 67, .82), rgba(4, 8, 13, .97) 70%);
+  text-align: center;
+}
+#start-card { width: min(590px, 100%); padding: 32px; border: 1px solid rgba(112, 192, 222, .35); background: rgba(8, 17, 25, .88); }
+#eyebrow { color: #71d7ff; font: 10px 'DM Mono', monospace; letter-spacing: 3px; }
+#start-card h1 { margin: 10px 0 2px; font-size: clamp(36px, 7vw, 58px); line-height: 1; letter-spacing: 1px; }
+#start-card p { margin: 8px 0 24px; color: #9db2bd; font-size: 16px; }
+#controls {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px 18px;
+  padding: 15px 0; border-top: 1px solid #293943; border-bottom: 1px solid #293943;
+  color: #a8bac3; text-align: left; font: 11px ui-monospace, monospace;
+}
+#controls strong { display: inline-block; min-width: 90px; color: #e8f4fa; font-weight: 500; }
+#enter-button {
+  margin-top: 22px; padding: 12px 26px; border: 1px solid #71d7ff;
+  background: #123849; color: white; font: 700 15px 'Arial Narrow', Arial, sans-serif;
+  letter-spacing: 2px; cursor: pointer;
+}
+#enter-button:hover { background: #1b5268; }
+#start-screen.hidden { display: none; }
+
+@media (max-width: 560px) {
+  #controls { grid-template-columns: 1fr; }
+  #topline { top: 14px; left: 14px; }
+  #health-panel { left: 12px; bottom: 12px; width: 150px; }
+  #weapon-panel { right: 12px; bottom: 12px; min-width: 170px; }
+}
