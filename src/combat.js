@@ -43,13 +43,165 @@ export class Combat {
     const group = new THREE.Group();
     const gun = new THREE.Group();
     const darkMetal = new THREE.MeshStandardMaterial({ color: 0x202b31, metalness: .8, roughness: .26 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(.17, .16, .62), darkMetal);
-    body.position.set(.32, -.28, -.58);
-    gun.add(body);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .32, 10), darkMetal);
+    const carbineDarkMetal = new THREE.MeshStandardMaterial({ color: 0x37444b, metalness: .52, roughness: .38 });
+    const recess = new THREE.MeshStandardMaterial({ color: 0x101a20, metalness: .24, roughness: .52 });
+    const silver = new THREE.MeshStandardMaterial({ color: 0xaebbc2, metalness: .54, roughness: .36 });
+    const brightSilver = new THREE.MeshStandardMaterial({ color: 0xd0d8dc, metalness: .48, roughness: .32 });
+    const blueMetal = new THREE.MeshStandardMaterial({
+      color: 0x1684bd,
+      emissive: 0x0871c5,
+      emissiveIntensity: .8,
+      metalness: .42,
+      roughness: .32
+    });
+
+    const box = (parent, size, position, material, rotation = [0, 0, 0]) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+      mesh.position.set(...position);
+      mesh.rotation.set(...rotation);
+      parent.add(mesh);
+      return mesh;
+    };
+
+    const sidearm = new THREE.Group();
+    box(sidearm, [.17, .16, .62], [.32, -.28, -.58], darkMetal);
+    const sidearmBarrel = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .32, 10), darkMetal);
+    sidearmBarrel.rotation.x = Math.PI / 2;
+    sidearmBarrel.position.set(.32, -.25, -.98);
+    sidearm.add(sidearmBarrel);
+    gun.add(sidearm);
+    gun.userData.sidearm = sidearm;
+
+    const carbine = new THREE.Group();
+
+    // The twin rails and buttplate leave a clear opening through the stock.
+    for (const x of [.235, .405]) {
+      box(carbine, [.055, .052, .5], [x, -.085, -.43], silver);
+      box(carbine, [.055, .052, .5], [x, -.49, -.43], carbineDarkMetal);
+      box(carbine, [.045, .34, .05], [x, -.285, -.68], brightSilver);
+      box(carbine, [.065, .075, .12], [x, -.285, -.22], carbineDarkMetal);
+    }
+    box(carbine, [.21, .075, .075], [.32, -.285, -.69], silver);
+    box(carbine, [.16, .055, .12], [.32, -.12, -.18], brightSilver);
+    box(carbine, [.16, .055, .12], [.32, -.45, -.18], silver);
+
+    // A dark chassis sits inside the layered receiver; its side aperture exposes the mechanism.
+    box(carbine, [.22, .23, .62], [.32, -.285, -.51], carbineDarkMetal);
+    box(carbine, [.025, .14, .42], [.195, -.285, -.51], recess);
+    const receiverShape = new THREE.Shape();
+    receiverShape.moveTo(0, .07);
+    receiverShape.lineTo(.08, .12);
+    receiverShape.lineTo(.42, .12);
+    receiverShape.lineTo(.5, .06);
+    receiverShape.lineTo(.46, -.095);
+    receiverShape.lineTo(.1, -.12);
+    receiverShape.lineTo(0, -.07);
+    receiverShape.closePath();
+
+    const mechanismOpening = new THREE.Path();
+    mechanismOpening.moveTo(.15, -.055);
+    mechanismOpening.lineTo(.36, -.055);
+    mechanismOpening.lineTo(.4, .035);
+    mechanismOpening.lineTo(.16, .045);
+    mechanismOpening.closePath();
+    receiverShape.holes.push(mechanismOpening);
+
+    const receiverPanelGeometry = new THREE.ExtrudeGeometry(receiverShape, {
+      depth: .045,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      bevelSize: .008,
+      bevelThickness: .008,
+      steps: 1
+    });
+    receiverPanelGeometry.rotateY(Math.PI / 2);
+    const receiverPanel = new THREE.Mesh(receiverPanelGeometry, brightSilver);
+    receiverPanel.position.set(.135, -.285, -.28);
+    carbine.add(receiverPanel);
+
+    // The mechanism sits behind the open armor window, against its dark recessed backing.
+    box(carbine, [.012, .032, .2], [.17, -.285, -.54], blueMetal);
+    box(carbine, [.018, .014, .22], [.17, -.25, -.54], silver);
+    box(carbine, [.018, .014, .22], [.17, -.32, -.54], silver);
+
+    const gear = new THREE.Mesh(
+      new THREE.TorusGeometry(.052, .011, 7, 18),
+      brightSilver
+    );
+    gear.position.set(.16, -.285, -.47);
+    gear.rotation.y = Math.PI / 2;
+    carbine.add(gear);
+    const gearHub = new THREE.Mesh(new THREE.CylinderGeometry(.019, .019, .035, 10), blueMetal);
+    gearHub.rotation.z = Math.PI / 2;
+    gearHub.position.set(.15, -.285, -.47);
+    carbine.add(gearHub);
+
+    const actuator = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .15, 10), silver);
+    actuator.position.set(.16, -.285, -.625);
+    carbine.add(actuator);
+    box(carbine, [.035, .018, .035], [.145, -.285, -.71], blueMetal);
+    box(carbine, [.035, .018, .035], [.145, -.285, -.59], brightSilver);
+
+    // Raised armor plates, sight rail, and compact optic define the rifle's top line.
+    box(carbine, [.17, .055, .62], [.32, -.125, -.51], silver);
+    for (let i = 0; i < 5; i++) {
+      box(carbine, [.11, .018, .045], [.32, -.088, -.73 + i * .105], brightSilver);
+    }
+    box(carbine, [.14, .065, .18], [.32, -.045, -.52], carbineDarkMetal);
+    box(carbine, [.095, .075, .12], [.32, .005, -.52], silver);
+    box(carbine, [.055, .035, .07], [.32, .005, -.52], blueMetal);
+    box(carbine, [.13, .07, .14], [.32, -.135, -.78], brightSilver, [0, 0, -.12]);
+
+    // Forward barrel, vented muzzle brake, and narrow illuminated collars.
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.052, .067, .53, 12), carbineDarkMetal);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(.32, -.25, -.98);
-    gun.add(barrel);
+    barrel.position.set(.32, -.285, -.99);
+    carbine.add(barrel);
+    const barrelSleeve = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .24, 12), silver);
+    barrelSleeve.rotation.x = Math.PI / 2;
+    barrelSleeve.position.set(.32, -.285, -.875);
+    carbine.add(barrelSleeve);
+    for (const z of [-1.12, -1.29]) {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(.058, .058, .025, 12), blueMetal);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(.32, -.285, z);
+      carbine.add(collar);
+    }
+    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(.078, .07, .12, 8), carbineDarkMetal);
+    muzzle.rotation.x = Math.PI / 2;
+    muzzle.position.set(.32, -.285, -1.37);
+    carbine.add(muzzle);
+    box(carbine, [.14, .035, .11], [.32, -.285, -1.36], silver);
+    box(carbine, [.09, .018, .12], [.32, -.235, -1.36], blueMetal);
+
+    // Angled grip, ribbed magazine, and a visible trigger/guard assembly.
+    box(carbine, [.15, .3, .16], [.35, -.535, -.25], carbineDarkMetal, [0, 0, .16]);
+    for (let i = 0; i < 4; i++) {
+      box(carbine, [.157, .018, .145], [.35, -.445 - i * .055, -.25], silver, [0, 0, .16]);
+    }
+    box(carbine, [.145, .23, .19], [.32, -.55, -.57], carbineDarkMetal, [0, 0, -.08]);
+    for (let i = 0; i < 4; i++) {
+      box(carbine, [.15, .018, .2], [.32, -.49 - i * .05, -.57], silver);
+    }
+    const guardCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(.205, -.385, -.31),
+      new THREE.Vector3(.19, -.46, -.31),
+      new THREE.Vector3(.215, -.535, -.31),
+      new THREE.Vector3(.39, -.535, -.31),
+      new THREE.Vector3(.425, -.49, -.31),
+      new THREE.Vector3(.415, -.39, -.31)
+    ]);
+    carbine.add(new THREE.Mesh(new THREE.TubeGeometry(guardCurve, 24, .012, 6, false), silver));
+    box(carbine, [.018, .105, .02], [.315, -.45, -.32], brightSilver, [0, 0, -.18]);
+
+    const accentLight = new THREE.PointLight(0x168cff, .38, .8, 2);
+    accentLight.position.set(.08, -.285, -.51);
+    carbine.add(accentLight);
+
+    carbine.scale.setScalar(.55);
+    carbine.position.set(.14, -.07, -.62);
+    gun.add(carbine);
+    gun.userData.carbine = carbine;
     group.add(gun);
     group.userData.gun = gun;
 
@@ -220,6 +372,8 @@ export class Combat {
     const held = !this.player.holstered && !this.player.interaction;
     this.viewModel.visible = held;
     this.viewModel.userData.gun.visible = this.weaponType === 'gun';
+    this.viewModel.userData.gun.userData.carbine.visible = this.gunIndex === 0;
+    this.viewModel.userData.gun.userData.sidearm.visible = this.gunIndex === 1;
     this.viewModel.userData.sword.visible = this.weaponType === 'sword';
     this.viewModel.userData.knife.visible = this.weaponType === 'knife';
 
