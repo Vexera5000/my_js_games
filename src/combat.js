@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const WEAPONS = [
-  { type: 'gun', name: 'Carbine', damage: 24, rate: 8, magazine: 30, reserve: 120 },
+  { type: 'gun', name: 'Carbine', damage: 24, rate: 8, magazine: 30, reserve: 120, reloadTime: 900 },
   { type: 'gun', name: 'Pulse Sidearm', damage: 38, rate: 3, magazine: 12, reserve: 48 },
   { type: 'sword', name: 'Plasma Sword', damage: 48, range: 2.5 },
   { type: 'knife', name: 'Combat Knife', damage: 32, range: 1.8 },
@@ -22,6 +22,8 @@ export class Combat {
     this.grenadeIndex = 4;
     this.gunAmmo = [30, 12];
     this.gunReserve = [120, 48];
+    this.reloadingGuns = new Set();
+    this.carbineTriggerHeld = false;
     this.lastAttack = 0;
     this.projectiles = [];
     this.raycaster = new THREE.Raycaster();
@@ -74,35 +76,35 @@ export class Combat {
 
     const carbine = new THREE.Group();
 
-    // The twin rails and buttplate leave a clear opening through the stock.
+    // Rear rails and a distinct buttplate form an open stock behind the receiver.
     for (const x of [.235, .405]) {
-      box(carbine, [.055, .052, .5], [x, -.085, -.43], silver);
-      box(carbine, [.055, .052, .5], [x, -.49, -.43], carbineDarkMetal);
-      box(carbine, [.045, .34, .05], [x, -.285, -.68], brightSilver);
-      box(carbine, [.065, .075, .12], [x, -.285, -.22], carbineDarkMetal);
+      box(carbine, [.055, .052, .66], [x, -.085, .035], silver);
+      box(carbine, [.055, .052, .66], [x, -.49, .035], carbineDarkMetal);
+      box(carbine, [.045, .34, .05], [x, -.285, .36], brightSilver);
+      box(carbine, [.065, .075, .12], [x, -.285, -.285], carbineDarkMetal);
     }
-    box(carbine, [.21, .075, .075], [.32, -.285, -.69], silver);
+    box(carbine, [.21, .075, .075], [.32, -.285, .36], silver);
     box(carbine, [.16, .055, .12], [.32, -.12, -.18], brightSilver);
     box(carbine, [.16, .055, .12], [.32, -.45, -.18], silver);
 
-    // A dark chassis sits inside the layered receiver; its side aperture exposes the mechanism.
-    box(carbine, [.22, .23, .62], [.32, -.285, -.51], carbineDarkMetal);
-    box(carbine, [.025, .14, .42], [.195, -.285, -.51], recess);
+    // A longer chassis and layered armor form the rifle's central receiver.
+    box(carbine, [.22, .23, .84], [.32, -.285, -.62], carbineDarkMetal);
+    box(carbine, [.025, .14, .62], [.42, -.285, -.62], recess);
     const receiverShape = new THREE.Shape();
     receiverShape.moveTo(0, .07);
-    receiverShape.lineTo(.08, .12);
-    receiverShape.lineTo(.42, .12);
-    receiverShape.lineTo(.5, .06);
-    receiverShape.lineTo(.46, -.095);
+    receiverShape.lineTo(.1, .12);
+    receiverShape.lineTo(.6, .12);
+    receiverShape.lineTo(.7, .06);
+    receiverShape.lineTo(.66, -.095);
     receiverShape.lineTo(.1, -.12);
     receiverShape.lineTo(0, -.07);
     receiverShape.closePath();
 
     const mechanismOpening = new THREE.Path();
-    mechanismOpening.moveTo(.15, -.055);
-    mechanismOpening.lineTo(.36, -.055);
-    mechanismOpening.lineTo(.4, .035);
-    mechanismOpening.lineTo(.16, .045);
+    mechanismOpening.moveTo(.2, -.055);
+    mechanismOpening.lineTo(.5, -.055);
+    mechanismOpening.lineTo(.55, .035);
+    mechanismOpening.lineTo(.2, .045);
     mechanismOpening.closePath();
     receiverShape.holes.push(mechanismOpening);
 
@@ -116,68 +118,69 @@ export class Combat {
     });
     receiverPanelGeometry.rotateY(Math.PI / 2);
     const receiverPanel = new THREE.Mesh(receiverPanelGeometry, brightSilver);
-    receiverPanel.position.set(.135, -.285, -.28);
+    receiverPanel.position.set(.435, -.285, -.27);
     carbine.add(receiverPanel);
 
     // The mechanism sits behind the open armor window, against its dark recessed backing.
-    box(carbine, [.012, .032, .2], [.17, -.285, -.54], blueMetal);
-    box(carbine, [.018, .014, .22], [.17, -.25, -.54], silver);
-    box(carbine, [.018, .014, .22], [.17, -.32, -.54], silver);
+    box(carbine, [.012, .032, .28], [.405, -.285, -.64], blueMetal);
+    box(carbine, [.018, .014, .3], [.405, -.25, -.64], silver);
+    box(carbine, [.018, .014, .3], [.405, -.32, -.64], silver);
 
     const gear = new THREE.Mesh(
       new THREE.TorusGeometry(.052, .011, 7, 18),
       brightSilver
     );
-    gear.position.set(.16, -.285, -.47);
+    gear.position.set(.445, -.285, -.49);
     gear.rotation.y = Math.PI / 2;
     carbine.add(gear);
     const gearHub = new THREE.Mesh(new THREE.CylinderGeometry(.019, .019, .035, 10), blueMetal);
     gearHub.rotation.z = Math.PI / 2;
-    gearHub.position.set(.15, -.285, -.47);
+    gearHub.position.set(.43, -.285, -.49);
     carbine.add(gearHub);
 
     const actuator = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .15, 10), silver);
-    actuator.position.set(.16, -.285, -.625);
+    actuator.rotation.z = Math.PI / 2;
+    actuator.position.set(.43, -.285, -.84);
     carbine.add(actuator);
-    box(carbine, [.035, .018, .035], [.145, -.285, -.71], blueMetal);
-    box(carbine, [.035, .018, .035], [.145, -.285, -.59], brightSilver);
+    box(carbine, [.035, .018, .035], [.41, -.285, -.93], blueMetal);
+    box(carbine, [.035, .018, .035], [.41, -.285, -.75], brightSilver);
 
     // Raised armor plates, sight rail, and compact optic define the rifle's top line.
-    box(carbine, [.17, .055, .62], [.32, -.125, -.51], silver);
+    box(carbine, [.17, .055, .84], [.32, -.125, -.62], silver);
     for (let i = 0; i < 5; i++) {
-      box(carbine, [.11, .018, .045], [.32, -.088, -.73 + i * .105], brightSilver);
+      box(carbine, [.11, .018, .045], [.32, -.088, -.98 + i * .12], brightSilver);
     }
-    box(carbine, [.14, .065, .18], [.32, -.045, -.52], carbineDarkMetal);
-    box(carbine, [.095, .075, .12], [.32, .005, -.52], silver);
-    box(carbine, [.055, .035, .07], [.32, .005, -.52], blueMetal);
-    box(carbine, [.13, .07, .14], [.32, -.135, -.78], brightSilver, [0, 0, -.12]);
+    box(carbine, [.14, .065, .18], [.32, -.045, -.62], carbineDarkMetal);
+    box(carbine, [.095, .075, .12], [.32, .005, -.62], silver);
+    box(carbine, [.055, .035, .07], [.32, .005, -.62], blueMetal);
+    box(carbine, [.13, .07, .14], [.32, -.135, -.96], brightSilver, [0, 0, -.12]);
 
-    // Forward barrel, vented muzzle brake, and narrow illuminated collars.
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.052, .067, .53, 12), carbineDarkMetal);
+    // Extended forward barrel, substantial sleeve, and illuminated muzzle collars.
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.052, .067, .84, 12), carbineDarkMetal);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(.32, -.285, -.99);
+    barrel.position.set(.32, -.285, -1.34);
     carbine.add(barrel);
-    const barrelSleeve = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .24, 12), silver);
+    const barrelSleeve = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .32, 12), silver);
     barrelSleeve.rotation.x = Math.PI / 2;
-    barrelSleeve.position.set(.32, -.285, -.875);
+    barrelSleeve.position.set(.32, -.285, -1.11);
     carbine.add(barrelSleeve);
-    for (const z of [-1.12, -1.29]) {
+    for (const z of [-1.64, -1.96]) {
       const collar = new THREE.Mesh(new THREE.CylinderGeometry(.058, .058, .025, 12), blueMetal);
       collar.rotation.x = Math.PI / 2;
       collar.position.set(.32, -.285, z);
       carbine.add(collar);
     }
-    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(.078, .07, .12, 8), carbineDarkMetal);
+    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(.078, .07, .14, 8), carbineDarkMetal);
     muzzle.rotation.x = Math.PI / 2;
-    muzzle.position.set(.32, -.285, -1.37);
+    muzzle.position.set(.32, -.285, -2.08);
     carbine.add(muzzle);
-    box(carbine, [.14, .035, .11], [.32, -.285, -1.36], silver);
-    box(carbine, [.09, .018, .12], [.32, -.235, -1.36], blueMetal);
+    box(carbine, [.14, .035, .11], [.32, -.285, -2.08], silver);
+    box(carbine, [.09, .018, .12], [.32, -.235, -2.08], blueMetal);
 
     // Angled grip, ribbed magazine, and a visible trigger/guard assembly.
-    box(carbine, [.15, .3, .16], [.35, -.535, -.25], carbineDarkMetal, [0, 0, .16]);
+    box(carbine, [.15, .3, .16], [.35, -.535, -.32], carbineDarkMetal, [0, 0, .16]);
     for (let i = 0; i < 4; i++) {
-      box(carbine, [.157, .018, .145], [.35, -.445 - i * .055, -.25], silver, [0, 0, .16]);
+      box(carbine, [.157, .018, .145], [.35, -.445 - i * .055, -.32], silver, [0, 0, .16]);
     }
     box(carbine, [.145, .23, .19], [.32, -.55, -.57], carbineDarkMetal, [0, 0, -.08]);
     for (let i = 0; i < 4; i++) {
@@ -195,11 +198,12 @@ export class Combat {
     box(carbine, [.018, .105, .02], [.315, -.45, -.32], brightSilver, [0, 0, -.18]);
 
     const accentLight = new THREE.PointLight(0x168cff, .38, .8, 2);
-    accentLight.position.set(.08, -.285, -.51);
+    accentLight.position.set(.46, -.285, -.51);
     carbine.add(accentLight);
 
-    carbine.scale.setScalar(.55);
-    carbine.position.set(.14, -.07, -.62);
+    carbine.scale.setScalar(.46);
+    carbine.rotation.y = -.85;
+    carbine.position.set(-.05, -.09, -.85);
     gun.add(carbine);
     gun.userData.carbine = carbine;
     group.add(gun);
@@ -240,19 +244,33 @@ export class Combat {
       if (event.code === 'KeyF') this.throwGrenade();
     });
     window.addEventListener('mousedown', (event) => {
-      if (event.button === 0 && document.pointerLockElement && !this.player.interaction) this.attack();
+      if (event.button !== 0 || !document.pointerLockElement || this.player.interaction) return;
+      this.carbineTriggerHeld = this.weaponType === 'gun' && this.gunIndex === 0;
+      this.attack();
     });
-    window.addEventListener('holster-change', () => this.updateHud());
+    window.addEventListener('mouseup', (event) => {
+      if (event.button === 0) this.carbineTriggerHeld = false;
+    });
+    window.addEventListener('blur', () => { this.carbineTriggerHeld = false; });
+    document.addEventListener('pointerlockchange', () => {
+      if (!document.pointerLockElement) this.carbineTriggerHeld = false;
+    });
+    window.addEventListener('holster-change', () => {
+      this.carbineTriggerHeld = false;
+      this.updateHud();
+    });
   }
 
   selectCategory(category) {
     if (this.player.holstered || this.player.interaction) return;
+    this.carbineTriggerHeld = false;
     this.weaponType = category;
     this.updateHud();
   }
 
   cycleWeapon() {
     if (this.player.holstered) return;
+    this.carbineTriggerHeld = false;
     if (this.weaponType === 'gun') {
       this.gunIndex = (this.gunIndex + 1) % 2;
     } else if (this.weaponType === 'sword' || this.weaponType === 'knife') {
@@ -287,14 +305,17 @@ export class Combat {
 
   fire() {
     const now = performance.now();
-    const gun = WEAPONS[this.gunIndex];
+    const gunIndex = this.gunIndex;
+    const gun = WEAPONS[gunIndex];
+    if (this.reloadingGuns.has(gunIndex)) return;
     if (now - this.lastAttack < 1000 / gun.rate) return;
-    if (this.gunAmmo[this.gunIndex] <= 0) {
+    if (this.gunAmmo[gunIndex] <= 0) {
+      this.carbineTriggerHeld = false;
       this.reload();
       return;
     }
     this.lastAttack = now;
-    this.gunAmmo[this.gunIndex]--;
+    this.gunAmmo[gunIndex]--;
     this.viewModel.position.z = .08;
     setTimeout(() => { this.viewModel.position.z = 0; }, 65);
     const target = this.castAtTargets();
@@ -340,11 +361,28 @@ export class Combat {
 
   reload() {
     if (this.weaponType !== 'gun') return;
-    const capacity = this.gunIndex === 0 ? 30 : 12;
-    const needed = capacity - this.gunAmmo[this.gunIndex];
-    const amount = Math.min(needed, this.gunReserve[this.gunIndex]);
-    this.gunAmmo[this.gunIndex] += amount;
-    this.gunReserve[this.gunIndex] -= amount;
+    const gunIndex = this.gunIndex;
+    if (this.reloadingGuns.has(gunIndex)) return;
+    const weapon = WEAPONS[gunIndex];
+    const needed = weapon.magazine - this.gunAmmo[gunIndex];
+    const amount = Math.min(needed, this.gunReserve[gunIndex]);
+    if (amount <= 0) return;
+
+    if (weapon.reloadTime) {
+      this.carbineTriggerHeld = false;
+      this.reloadingGuns.add(gunIndex);
+      this.updateHud();
+      window.setTimeout(() => {
+        this.gunAmmo[gunIndex] += amount;
+        this.gunReserve[gunIndex] -= amount;
+        this.reloadingGuns.delete(gunIndex);
+        this.updateHud();
+      }, weapon.reloadTime);
+      return;
+    }
+
+    this.gunAmmo[gunIndex] += amount;
+    this.gunReserve[gunIndex] -= amount;
     this.updateHud();
   }
 
@@ -376,6 +414,13 @@ export class Combat {
     this.viewModel.userData.gun.userData.sidearm.visible = this.gunIndex === 1;
     this.viewModel.userData.sword.visible = this.weaponType === 'sword';
     this.viewModel.userData.knife.visible = this.weaponType === 'knife';
+
+    if (this.carbineTriggerHeld
+      && this.weaponType === 'gun'
+      && this.gunIndex === 0
+      && held) {
+      this.fire();
+    }
 
     for (const grenade of [...this.projectiles]) {
       grenade.userData.fuse -= dt;
@@ -428,7 +473,9 @@ export class Combat {
     document.getElementById('weapon-name').textContent = weapon.name;
     const detail = document.getElementById('weapon-detail');
     if (weapon.type === 'gun') {
-      detail.innerHTML = `${this.gunAmmo[this.gunIndex]} <small>/ ${this.gunReserve[this.gunIndex]} &nbsp; R RELOAD</small>`;
+      detail.innerHTML = this.reloadingGuns.has(this.gunIndex)
+        ? '<small>RELOADING</small>'
+        : `${this.gunAmmo[this.gunIndex]} <small>/ ${this.gunReserve[this.gunIndex]} &nbsp; R RELOAD</small>`;
     } else if (weapon.type === 'grenade') {
       detail.innerHTML = '<small>F THROW &nbsp; G TYPE</small>';
     } else {
