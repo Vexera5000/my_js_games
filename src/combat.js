@@ -47,7 +47,6 @@ export class Combat {
     const darkMetal = new THREE.MeshStandardMaterial({ color: 0x202b31, metalness: .8, roughness: .26 });
     const carbineDarkMetal = new THREE.MeshStandardMaterial({ color: 0x37444b, metalness: .52, roughness: .38 });
     const recess = new THREE.MeshStandardMaterial({ color: 0x101a20, metalness: .24, roughness: .52 });
-    const silver = new THREE.MeshStandardMaterial({ color: 0xaebbc2, metalness: .54, roughness: .36 });
     const brightSilver = new THREE.MeshStandardMaterial({ color: 0xd0d8dc, metalness: .48, roughness: .32 });
     const blueMetal = new THREE.MeshStandardMaterial({
       color: 0x1684bd,
@@ -75,130 +74,196 @@ export class Combat {
     gun.userData.sidearm = sidearm;
 
     const carbine = new THREE.Group();
+    const armor = new THREE.MeshStandardMaterial({ color: 0xd7d9d6, metalness: .48, roughness: .4 });
+    const armorEdge = new THREE.MeshStandardMaterial({ color: 0xf0f1ed, metalness: .42, roughness: .32 });
+    const coreMetal = new THREE.MeshStandardMaterial({ color: 0x9ca7aa, metalness: .88, roughness: .22 });
+    const glow = new THREE.MeshStandardMaterial({
+      color: 0x9beeff,
+      emissive: 0x47d7ff,
+      emissiveIntensity: 1.5,
+      metalness: .25,
+      roughness: .24
+    });
 
-    // Rear rails and a distinct buttplate form an open stock behind the receiver.
+    const beamYZ = (parent, x, start, end, width, depth, material) => {
+      const dy = end[0] - start[0];
+      const dz = end[1] - start[1];
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(depth, width, Math.hypot(dy, dz)), material);
+      mesh.position.set(x, (start[0] + end[0]) / 2, (start[1] + end[1]) / 2);
+      mesh.rotation.x = Math.atan2(-dy, dz);
+      parent.add(mesh);
+      return mesh;
+    };
+
+    const line = (points, radius, material) => {
+      const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+      carbine.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, radius, 6, false), material));
+    };
+
+    // The reinforced skeletal stock leaves a clear opening behind the receiver.
     for (const x of [.235, .405]) {
-      box(carbine, [.055, .052, .66], [x, -.085, .035], silver);
-      box(carbine, [.055, .052, .66], [x, -.49, .035], carbineDarkMetal);
-      box(carbine, [.045, .34, .05], [x, -.285, .36], brightSilver);
-      box(carbine, [.065, .075, .12], [x, -.285, -.285], carbineDarkMetal);
+      beamYZ(carbine, x, [-.08, .03], [-.07, .43], .075, .065, armorEdge);
+      beamYZ(carbine, x, [-.46, .03], [-.38, .29], .075, .065, armor);
+      beamYZ(carbine, x, [-.38, .29], [-.13, .43], .075, .065, armorEdge);
     }
-    box(carbine, [.21, .075, .075], [.32, -.285, .36], silver);
-    box(carbine, [.16, .055, .12], [.32, -.12, -.18], brightSilver);
-    box(carbine, [.16, .055, .12], [.32, -.45, -.18], silver);
+    box(carbine, [.24, .43, .1], [.32, -.255, .43], carbineDarkMetal);
+    box(carbine, [.19, .32, .035], [.32, -.25, .375], recess);
+    beamYZ(carbine, .32, [-.45, .04], [-.1, .34], .045, .14, brightSilver);
 
-    // A longer chassis and layered armor form the rifle's central receiver.
-    box(carbine, [.22, .23, .84], [.32, -.285, -.62], carbineDarkMetal);
-    box(carbine, [.025, .14, .62], [.42, -.285, -.62], recess);
+    // A deep chassis supports broad pale armor and the exposed energy assembly.
+    box(carbine, [.24, .46, 1.62], [.32, -.29, -.68], carbineDarkMetal);
+    box(carbine, [.018, .29, .82], [.32, -.29, -.69], recess);
+
     const receiverShape = new THREE.Shape();
-    receiverShape.moveTo(0, .07);
-    receiverShape.lineTo(.1, .12);
-    receiverShape.lineTo(.6, .12);
-    receiverShape.lineTo(.7, .06);
-    receiverShape.lineTo(.66, -.095);
-    receiverShape.lineTo(.1, -.12);
-    receiverShape.lineTo(0, -.07);
+    receiverShape.moveTo(0, .14);
+    receiverShape.lineTo(.1, .22);
+    receiverShape.lineTo(.3, .22);
+    receiverShape.lineTo(.42, .16);
+    receiverShape.lineTo(1.27, .18);
+    receiverShape.lineTo(1.46, .11);
+    receiverShape.lineTo(1.55, .05);
+    receiverShape.lineTo(1.55, -.11);
+    receiverShape.lineTo(1.42, -.19);
+    receiverShape.lineTo(1.16, -.2);
+    receiverShape.lineTo(.62, -.21);
+    receiverShape.lineTo(.48, -.16);
+    receiverShape.lineTo(.14, -.16);
+    receiverShape.lineTo(0, -.08);
     receiverShape.closePath();
 
-    const mechanismOpening = new THREE.Path();
-    mechanismOpening.moveTo(.2, -.055);
-    mechanismOpening.lineTo(.5, -.055);
-    mechanismOpening.lineTo(.55, .035);
-    mechanismOpening.lineTo(.2, .045);
-    mechanismOpening.closePath();
-    receiverShape.holes.push(mechanismOpening);
+    const coreOpening = new THREE.Path();
+    coreOpening.moveTo(.39, .105);
+    coreOpening.lineTo(.95, .12);
+    coreOpening.lineTo(1.08, .055);
+    coreOpening.lineTo(1.08, -.055);
+    coreOpening.lineTo(.96, -.12);
+    coreOpening.lineTo(.4, -.115);
+    coreOpening.lineTo(.34, -.045);
+    coreOpening.lineTo(.34, .05);
+    coreOpening.closePath();
+    receiverShape.holes.push(coreOpening);
 
     const receiverPanelGeometry = new THREE.ExtrudeGeometry(receiverShape, {
       depth: .045,
       bevelEnabled: true,
       bevelSegments: 2,
-      bevelSize: .008,
-      bevelThickness: .008,
+      bevelSize: .009,
+      bevelThickness: .009,
       steps: 1
     });
     receiverPanelGeometry.rotateY(Math.PI / 2);
-    const receiverPanel = new THREE.Mesh(receiverPanelGeometry, brightSilver);
-    receiverPanel.position.set(.435, -.285, -.27);
-    carbine.add(receiverPanel);
-
-    // The mechanism sits behind the open armor window, against its dark recessed backing.
-    box(carbine, [.012, .032, .28], [.405, -.285, -.64], blueMetal);
-    box(carbine, [.018, .014, .3], [.405, -.25, -.64], silver);
-    box(carbine, [.018, .014, .3], [.405, -.32, -.64], silver);
-
-    const gear = new THREE.Mesh(
-      new THREE.TorusGeometry(.052, .011, 7, 18),
-      brightSilver
-    );
-    gear.position.set(.445, -.285, -.49);
-    gear.rotation.y = Math.PI / 2;
-    carbine.add(gear);
-    const gearHub = new THREE.Mesh(new THREE.CylinderGeometry(.019, .019, .035, 10), blueMetal);
-    gearHub.rotation.z = Math.PI / 2;
-    gearHub.position.set(.43, -.285, -.49);
-    carbine.add(gearHub);
-
-    const actuator = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .15, 10), silver);
-    actuator.rotation.z = Math.PI / 2;
-    actuator.position.set(.43, -.285, -.84);
-    carbine.add(actuator);
-    box(carbine, [.035, .018, .035], [.41, -.285, -.93], blueMetal);
-    box(carbine, [.035, .018, .035], [.41, -.285, -.75], brightSilver);
-
-    // Raised armor plates, sight rail, and compact optic define the rifle's top line.
-    box(carbine, [.17, .055, .84], [.32, -.125, -.62], silver);
-    for (let i = 0; i < 5; i++) {
-      box(carbine, [.11, .018, .045], [.32, -.088, -.98 + i * .12], brightSilver);
+    for (const x of [.405, .19]) {
+      const panel = new THREE.Mesh(receiverPanelGeometry, armor);
+      panel.position.set(x, -.29, .12);
+      carbine.add(panel);
     }
-    box(carbine, [.14, .065, .18], [.32, -.045, -.62], carbineDarkMetal);
-    box(carbine, [.095, .075, .12], [.32, .005, -.62], silver);
-    box(carbine, [.055, .035, .07], [.32, .005, -.62], blueMetal);
-    box(carbine, [.13, .07, .14], [.32, -.135, -.96], brightSilver, [0, 0, -.12]);
 
-    // Extended forward barrel, substantial sleeve, and illuminated muzzle collars.
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.052, .067, .84, 12), carbineDarkMetal);
+    // A long fluted metal core fills the receiver window.
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(.115, .115, .66, 16), coreMetal);
+    core.rotation.x = Math.PI / 2;
+    core.position.set(.32, -.29, -.69);
+    carbine.add(core);
+    for (let i = 0; i < 8; i++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(.114, .026, 8, 16), armorEdge);
+      rib.position.set(.32, -.29, -.4 - i * .083);
+      carbine.add(rib);
+    }
+    for (const z of [-.31, -1.07]) {
+      const endCap = new THREE.Mesh(new THREE.ConeGeometry(.12, .17, 12), coreMetal);
+      endCap.rotation.x = z < -.5 ? -Math.PI / 2 : Math.PI / 2;
+      endCap.position.set(.32, -.29, z);
+      carbine.add(endCap);
+    }
+    box(carbine, [.028, .035, .48], [.433, -.29, -.69], blueMetal);
+
+    // Cyan channels, circular status nodes, and angled vent slots sit on the side plates.
+    for (const sideX of [.465, .205]) {
+      line([
+        [sideX, -.36, -1.37],
+        [sideX, -.48, -1.22],
+        [sideX, -.49, -.96],
+        [sideX, -.43, -.83],
+        [sideX, -.42, -.31],
+        [sideX, -.33, -.12],
+        [sideX, -.27, -.08]
+      ], .009, glow);
+      line([
+        [sideX, -.08, -1.39],
+        [sideX, -.055, -.44],
+        [sideX, -.09, -.12]
+      ], .008, glow);
+
+      for (const [y, z] of [[-.27, -.23], [-.28, .02], [-.27, -1.28]]) {
+        const node = new THREE.Mesh(new THREE.TorusGeometry(.043, .012, 8, 18), armorEdge);
+        node.rotation.y = Math.PI / 2;
+        node.position.set(sideX, y, z);
+        carbine.add(node);
+        const lamp = new THREE.Mesh(new THREE.CircleGeometry(.025, 12), glow);
+        lamp.rotation.y = Math.PI / 2;
+        lamp.position.set(sideX + (sideX > .3 ? .012 : -.012), y, z);
+        carbine.add(lamp);
+      }
+
+      for (let i = 0; i < 4; i++) {
+        box(carbine, [.018, .018, .17], [sideX, -.1, -1.12 + i * .07], carbineDarkMetal, [0, 0, -.55]);
+      }
+    }
+
+    for (const z of [-.22, -.04, -1.32]) {
+      const fastener = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .025, 10), coreMetal);
+      fastener.rotation.z = Math.PI / 2;
+      fastener.position.set(.47, -.16, z);
+      carbine.add(fastener);
+      box(carbine, [.012, .006, .03], [.485, -.16, z], recess);
+    }
+
+    // Top rail, sight blocks, and raised armor ridges establish the rifle's long upper edge.
+    box(carbine, [.15, .045, 1.5], [.32, -.025, -.68], carbineDarkMetal);
+    for (let i = 0; i < 14; i++) {
+      box(carbine, [.105, .025, .035], [.32, .01, -.04 - i * .105], armorEdge);
+    }
+    box(carbine, [.12, .1, .12], [.32, .045, -.12], carbineDarkMetal);
+    box(carbine, [.1, .12, .13], [.32, .055, -1.25], armorEdge);
+    box(carbine, [.06, .04, .08], [.32, .12, -1.25], blueMetal);
+
+    // The armored muzzle and short exposed barrel emerge from an integrated dark handguard.
+    box(carbine, [.22, .23, .64], [.32, -.48, -1.13], recess);
+    for (let i = 0; i < 7; i++) {
+      box(carbine, [.235, .027, .045], [.32, -.585, -.88 - i * .075], carbineDarkMetal);
+    }
+    box(carbine, [.24, .26, .15], [.32, -.29, -1.53], armorEdge);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.061, .07, .5, 14), carbineDarkMetal);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(.32, -.285, -1.34);
+    barrel.position.set(.32, -.29, -1.58);
     carbine.add(barrel);
-    const barrelSleeve = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .32, 12), silver);
-    barrelSleeve.rotation.x = Math.PI / 2;
-    barrelSleeve.position.set(.32, -.285, -1.11);
-    carbine.add(barrelSleeve);
-    for (const z of [-1.64, -1.96]) {
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(.058, .058, .025, 12), blueMetal);
-      collar.rotation.x = Math.PI / 2;
-      collar.position.set(.32, -.285, z);
-      carbine.add(collar);
-    }
-    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(.078, .07, .14, 8), carbineDarkMetal);
+    const muzzleRing = new THREE.Mesh(new THREE.TorusGeometry(.075, .018, 8, 16), glow);
+    muzzleRing.position.set(.32, -.29, -1.82);
+    carbine.add(muzzleRing);
+    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(.085, .075, .12, 12), coreMetal);
     muzzle.rotation.x = Math.PI / 2;
-    muzzle.position.set(.32, -.285, -2.08);
+    muzzle.position.set(.32, -.29, -1.83);
     carbine.add(muzzle);
-    box(carbine, [.14, .035, .11], [.32, -.285, -2.08], silver);
-    box(carbine, [.09, .018, .12], [.32, -.235, -2.08], blueMetal);
+    const bore = new THREE.Mesh(new THREE.CircleGeometry(.048, 12), recess);
+    bore.position.set(.32, -.29, -1.895);
+    carbine.add(bore);
 
-    // Angled grip, ribbed magazine, and a visible trigger/guard assembly.
-    box(carbine, [.15, .3, .16], [.35, -.535, -.32], carbineDarkMetal, [0, 0, .16]);
+    // A rearward-angled, grooved grip and open trigger guard replace the boxy lower shapes.
+    beamYZ(carbine, .32, [-.48, -.04], [-.9, .18], .2, .17, carbineDarkMetal);
     for (let i = 0; i < 4; i++) {
-      box(carbine, [.157, .018, .145], [.35, -.445 - i * .055, -.32], silver, [0, 0, .16]);
-    }
-    box(carbine, [.145, .23, .19], [.32, -.55, -.57], carbineDarkMetal, [0, 0, -.08]);
-    for (let i = 0; i < 4; i++) {
-      box(carbine, [.15, .018, .2], [.32, -.49 - i * .05, -.57], silver);
+      beamYZ(carbine, .42, [-.57 - i * .065, .005 + i * .035], [-.59 - i * .065, .075 + i * .035], .025, .025, armorEdge);
     }
     const guardCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(.205, -.385, -.31),
-      new THREE.Vector3(.19, -.46, -.31),
-      new THREE.Vector3(.215, -.535, -.31),
-      new THREE.Vector3(.39, -.535, -.31),
-      new THREE.Vector3(.425, -.49, -.31),
-      new THREE.Vector3(.415, -.39, -.31)
+      new THREE.Vector3(.445, -.39, -.28),
+      new THREE.Vector3(.445, -.55, -.3),
+      new THREE.Vector3(.445, -.59, -.2),
+      new THREE.Vector3(.445, -.57, -.035),
+      new THREE.Vector3(.445, -.42, -.01)
     ]);
-    carbine.add(new THREE.Mesh(new THREE.TubeGeometry(guardCurve, 24, .012, 6, false), silver));
-    box(carbine, [.018, .105, .02], [.315, -.45, -.32], brightSilver, [0, 0, -.18]);
+    carbine.add(new THREE.Mesh(new THREE.TubeGeometry(guardCurve, 24, .014, 7, false), armorEdge));
+    beamYZ(carbine, .405, [-.43, -.24], [-.53, -.21], .025, .025, coreMetal);
 
-    const accentLight = new THREE.PointLight(0x168cff, .38, .8, 2);
-    accentLight.position.set(.46, -.285, -.51);
+    const accentLight = new THREE.PointLight(0x42dfff, .65, .95, 2);
+    accentLight.position.set(.48, -.29, -.68);
     carbine.add(accentLight);
 
     carbine.scale.setScalar(.46);
