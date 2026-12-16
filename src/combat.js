@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const WEAPONS = [
-  { type: 'gun', name: 'Carbine', damage: 24, rate: 8, magazine: 30, reserve: 120, reloadTime: 900 },
+  { type: 'gun', name: 'Carbine', damage: 24, rate: 8, magazine: 90, reserve: Infinity, reloadTime: 900 },
   { type: 'gun', name: 'Pulse Sidearm', damage: 38, rate: 3, magazine: 12, reserve: 48 },
   { type: 'sword', name: 'Plasma Sword', damage: 48, range: 2.5 },
   { type: 'knife', name: 'Combat Knife', damage: 32, range: 1.8 },
@@ -20,8 +20,8 @@ export class Combat {
     this.gunIndex = 0;
     this.meleeIndex = 2;
     this.grenadeIndex = 4;
-    this.gunAmmo = [30, 12];
-    this.gunReserve = [120, 48];
+    this.gunAmmo = [90, 12];
+    this.gunReserve = [Infinity, 48];
     this.reloadingGuns = new Set();
     this.carbineTriggerHeld = false;
     this.lastAttack = 0;
@@ -365,7 +365,8 @@ export class Combat {
     if (this.reloadingGuns.has(gunIndex)) return;
     const weapon = WEAPONS[gunIndex];
     const needed = weapon.magazine - this.gunAmmo[gunIndex];
-    const amount = Math.min(needed, this.gunReserve[gunIndex]);
+    const reserve = this.gunReserve[gunIndex];
+    const amount = Number.isFinite(reserve) ? Math.min(needed, reserve) : needed;
     if (amount <= 0) return;
 
     if (weapon.reloadTime) {
@@ -374,7 +375,7 @@ export class Combat {
       this.updateHud();
       window.setTimeout(() => {
         this.gunAmmo[gunIndex] += amount;
-        this.gunReserve[gunIndex] -= amount;
+        if (Number.isFinite(reserve)) this.gunReserve[gunIndex] -= amount;
         this.reloadingGuns.delete(gunIndex);
         this.updateHud();
       }, weapon.reloadTime);
@@ -382,7 +383,7 @@ export class Combat {
     }
 
     this.gunAmmo[gunIndex] += amount;
-    this.gunReserve[gunIndex] -= amount;
+    if (Number.isFinite(reserve)) this.gunReserve[gunIndex] -= amount;
     this.updateHud();
   }
 
@@ -473,9 +474,12 @@ export class Combat {
     document.getElementById('weapon-name').textContent = weapon.name;
     const detail = document.getElementById('weapon-detail');
     if (weapon.type === 'gun') {
+      const reserve = Number.isFinite(this.gunReserve[this.gunIndex])
+        ? this.gunReserve[this.gunIndex]
+        : '∞';
       detail.innerHTML = this.reloadingGuns.has(this.gunIndex)
         ? '<small>RELOADING</small>'
-        : `${this.gunAmmo[this.gunIndex]} <small>/ ${this.gunReserve[this.gunIndex]} &nbsp; R RELOAD</small>`;
+        : `${this.gunAmmo[this.gunIndex]} <small>/ ${reserve} &nbsp; R RELOAD</small>`;
     } else if (weapon.type === 'grenade') {
       detail.innerHTML = '<small>F THROW &nbsp; G TYPE</small>';
     } else {
