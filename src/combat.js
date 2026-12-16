@@ -65,11 +65,71 @@ export class Combat {
     };
 
     const sidearm = new THREE.Group();
-    box(sidearm, [.17, .16, .62], [.32, -.28, -.58], darkMetal);
-    const sidearmBarrel = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .32, 10), darkMetal);
+    const sidearmRed = new THREE.MeshStandardMaterial({ color: 0x9f2029, metalness: .68, roughness: .3 });
+    const sidearmBrightRed = new THREE.MeshStandardMaterial({
+      color: 0xff3945,
+      emissive: 0xb80e20,
+      emissiveIntensity: 1.15,
+      metalness: .42,
+      roughness: .26
+    });
+    const sidearmBlack = new THREE.MeshStandardMaterial({ color: 0x11171b, metalness: .48, roughness: .58 });
+    const sidearmEdge = new THREE.MeshStandardMaterial({ color: 0x566168, metalness: .78, roughness: .28 });
+    const sidearmBox = (size, position, material, rotation = [0, 0, 0]) =>
+      box(sidearm, size, position, material, rotation);
+
+    // A compact red armored slide wraps the dark receiver and forward barrel.
+    sidearmBox([.22, .17, .57], [.32, -.235, -.59], sidearmRed);
+    sidearmBox([.18, .07, .46], [.32, -.145, -.63], sidearmBlack);
+    sidearmBox([.235, .035, .34], [.32, -.185, -.68], sidearmBrightRed);
+    sidearmBox([.17, .025, .24], [.32, -.157, -.66], sidearmRed);
+    const sidearmBarrel = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .32, 12), sidearmEdge);
     sidearmBarrel.rotation.x = Math.PI / 2;
-    sidearmBarrel.position.set(.32, -.25, -.98);
+    sidearmBarrel.position.set(.32, -.25, -.99);
     sidearm.add(sidearmBarrel);
+
+    const sidearmMuzzle = new THREE.Mesh(new THREE.TorusGeometry(.046, .012, 8, 16), sidearmBrightRed);
+    sidearmMuzzle.position.set(.32, -.25, -1.15);
+    sidearm.add(sidearmMuzzle);
+    const sidearmBore = new THREE.Mesh(new THREE.CircleGeometry(.032, 12), sidearmBlack);
+    sidearmBore.position.set(.32, -.25, -1.157);
+    sidearm.add(sidearmBore);
+
+    // Shallow side vents, a serrated top rail, and a compact optic define the upper housing.
+    for (let i = 0; i < 4; i++) {
+      sidearmBox([.014, .022, .075], [.438, -.2, -.82 + i * .065], sidearmBlack, [0, 0, -.18]);
+    }
+    sidearmBox([.1, .025, .44], [.32, -.105, -.63], sidearmEdge);
+    for (let i = 0; i < 6; i++) {
+      sidearmBox([.075, .018, .035], [.32, -.083, -.43 - i * .07], brightSilver);
+    }
+    sidearmBox([.13, .075, .13], [.32, -.045, -.52], sidearmBlack);
+    sidearmBox([.095, .035, .08], [.32, .01, -.52], sidearmRed);
+    sidearmBox([.07, .012, .04], [.32, .032, -.52], sidearmBrightRed);
+
+    // The stippled grip angles back from the trigger and is wrapped in raised traction ribs.
+    sidearmBox([.15, .34, .18], [.32, -.49, -.34], sidearmBlack, [0, 0, -.2]);
+    for (let i = 0; i < 5; i++) {
+      sidearmBox([.16, .018, .17], [.32, -.36 - i * .055, -.34], sidearmEdge, [0, 0, -.2]);
+    }
+    for (let i = 0; i < 3; i++) {
+      sidearmBox([.012, .018, .12], [.405, -.4 - i * .065, -.34], sidearmRed, [0, 0, -.2]);
+    }
+
+    const sidearmGuard = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(.425, -.32, -.4),
+      new THREE.Vector3(.425, -.43, -.43),
+      new THREE.Vector3(.425, -.47, -.3),
+      new THREE.Vector3(.425, -.42, -.2),
+      new THREE.Vector3(.425, -.32, -.22)
+    ]);
+    sidearm.add(new THREE.Mesh(new THREE.TubeGeometry(sidearmGuard, 20, .012, 6, false), sidearmEdge));
+    sidearmBox([.018, .1, .025], [.4, -.39, -.31], sidearmBrightRed, [0, 0, .18]);
+
+    const sidearmAccent = new THREE.PointLight(0xff2638, .38, .55, 2);
+    sidearmAccent.position.set(.45, -.22, -.65);
+    sidearm.add(sidearmAccent);
+
     gun.add(sidearm);
     gun.userData.sidearm = sidearm;
 
@@ -267,8 +327,8 @@ export class Combat {
     carbine.add(accentLight);
 
     carbine.scale.setScalar(.46);
-    carbine.rotation.y = -.85 + Math.PI / 4;
-    carbine.position.set(-.05, -.09, -.85);
+    carbine.rotation.y = Math.PI / 4;
+    carbine.position.set(.25, -.09, -.85);
     gun.add(carbine);
     gun.userData.carbine = carbine;
     group.add(gun);
