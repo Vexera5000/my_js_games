@@ -202,7 +202,7 @@ export class Combat {
     carbine.add(accentLight);
 
     carbine.scale.setScalar(.46);
-    carbine.rotation.y = -.85;
+    carbine.rotation.y = -.85 + Math.PI / 4;
     carbine.position.set(-.05, -.09, -.85);
     gun.add(carbine);
     gun.userData.carbine = carbine;
