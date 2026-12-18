@@ -130,8 +130,8 @@ export class Combat {
     const sidearmAccent = new THREE.PointLight(0xff2638, .38, .55, 2);
     sidearmAccent.position.set(.45, -.22, -.65);
     sidearm.add(sidearmAccent);
-    sidearm.scale.setScalar(.48);
-    sidearm.position.set(.46, -.13, -.78);
+    sidearm.scale.setScalar(.58);
+    sidearm.position.set(.62, -.13, -.78);
 
     gun.add(sidearm);
     gun.userData.sidearm = sidearm;
@@ -331,7 +331,7 @@ export class Combat {
 
     carbine.scale.setScalar(.52);
     carbine.rotation.y = Math.PI / 4;
-    carbine.position.set(.46, -.13, -.90);
+    carbine.position.set(.62, -.13, -.90);
     gun.add(carbine);
     gun.userData.carbine = carbine;
     group.add(gun);
@@ -413,8 +413,13 @@ export class Combat {
     const pommelLight = new THREE.Mesh(new THREE.SphereGeometry(.027, 10, 8), swordCore);
     pommelLight.position.set(.34, -.2, -.045);
     longsword.add(pommelLight);
-    group.add(longsword);
-    group.userData.sword = longsword;
+    const longswordPose = new THREE.Group();
+    longsword.position.set(-.34, .2, .31);
+    longswordPose.rotation.set(Math.PI / 2, 0, -.16);
+    longswordPose.position.set(.5, -.68, -.76);
+    longswordPose.add(longsword);
+    group.add(longswordPose);
+    group.userData.sword = longswordPose;
 
     const knife = new THREE.Group();
     const knifeSteel = new THREE.MeshStandardMaterial({ color: 0x20282a, metalness: .88, roughness: .24 });
@@ -447,8 +452,13 @@ export class Combat {
       knife.add(handleWrap);
     }
     box(knife, [.13, .045, .07], [.34, -.22, -.075], knifeSteel);
-    group.add(knife);
-    group.userData.knife = knife;
+    const knifePose = new THREE.Group();
+    knife.position.set(-.34, .22, .27);
+    knifePose.rotation.set(Math.PI / 2, 0, -.24);
+    knifePose.position.set(.53, -.68, -.74);
+    knifePose.add(knife);
+    group.add(knifePose);
+    group.userData.knife = knifePose;
     return group;
   }
 
@@ -850,9 +860,9 @@ export class Combat {
     const puffs = [];
     for (let i = 0; i < 38; i++) {
       const direction = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 1.4 - .3, Math.random() * 2 - 1).normalize();
-      const distance = Math.random() * 2.2;
-      const radius = .34 + Math.random() * .52;
-      const alpha = .78 + Math.random() * .18;
+      const distance = Math.random() * 3.4;
+      const radius = .5 + Math.random() * .55;
+      const alpha = .42 + Math.random() * .2;
       const puff = this.addEffectSphere(group, radius, direction.clone().multiplyScalar(distance * .16), 0x030405, alpha, 0x030405);
       puff.material.depthWrite = false;
       puffs.push({
