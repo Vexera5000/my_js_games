@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const WEAPONS = [
-  { type: 'gun', name: 'Carbine', damage: 24, rate: 8, magazine: 90, reserve: Infinity, reloadTime: 900 },
+  { type: 'gun', name: 'Assault Rifle', damage: 24, rate: 8, magazine: 90, reserve: Infinity, reloadTime: 900 },
   { type: 'gun', name: 'Pulse Sidearm', damage: 38, rate: 3, magazine: 12, reserve: 48 },
   { type: 'sword', name: 'Plasma Sword', damage: 48, range: 2.5 },
   { type: 'knife', name: 'Combat Knife', damage: 32, range: 1.8 },
@@ -38,7 +38,7 @@ export class Combat {
   get currentWeapon() {
     if (this.weaponType === 'gun') return WEAPONS[this.gunIndex];
     if (this.weaponType === 'sword' || this.weaponType === 'knife') return WEAPONS[this.meleeIndex];
-    return WEAPONS[this.grenadeIndex];
+    return WEAPONS[this.meleeIndex];
   }
 
   createViewModel() {
@@ -129,6 +129,8 @@ export class Combat {
     const sidearmAccent = new THREE.PointLight(0xff2638, .38, .55, 2);
     sidearmAccent.position.set(.45, -.22, -.65);
     sidearm.add(sidearmAccent);
+    sidearm.scale.setScalar(.38);
+    sidearm.position.set(.34, -.13, -.78);
 
     gun.add(sidearm);
     gun.userData.sidearm = sidearm;
@@ -326,9 +328,9 @@ export class Combat {
     accentLight.position.set(.48, -.29, -.68);
     carbine.add(accentLight);
 
-    carbine.scale.setScalar(.46);
+    carbine.scale.setScalar(.52);
     carbine.rotation.y = Math.PI / 4;
-    carbine.position.set(.25, -.09, -.85);
+    carbine.position.set(.34, -.13, -.90);
     gun.add(carbine);
     gun.userData.carbine = carbine;
     group.add(gun);
@@ -362,9 +364,8 @@ export class Combat {
       if (event.repeat) return;
       if (event.code === 'Digit1') this.selectCategory('gun');
       if (event.code === 'Digit2') this.selectCategory('sword');
-      if (event.code === 'Digit3') this.selectCategory('grenade');
+      if (event.code === 'Digit3') this.cycleGrenade();
       if (event.code === 'KeyV') this.cycleWeapon();
-      if (event.code === 'KeyG') this.cycleGrenade();
       if (event.code === 'KeyR') this.reload();
       if (event.code === 'KeyF') this.throwGrenade();
     });
@@ -388,6 +389,7 @@ export class Combat {
 
   selectCategory(category) {
     if (this.player.holstered || this.player.interaction) return;
+    if (category === 'grenade') return;
     this.carbineTriggerHeld = false;
     this.weaponType = category;
     this.updateHud();
@@ -401,9 +403,6 @@ export class Combat {
     } else if (this.weaponType === 'sword' || this.weaponType === 'knife') {
       this.meleeIndex = this.meleeIndex === 2 ? 3 : 2;
       this.weaponType = WEAPONS[this.meleeIndex].type;
-    } else {
-      this.cycleGrenade();
-      return;
     }
     this.updateHud();
   }
@@ -411,7 +410,7 @@ export class Combat {
   cycleGrenade() {
     if (this.player.holstered) return;
     this.grenadeIndex = this.grenadeIndex === 6 ? 4 : this.grenadeIndex + 1;
-    if (this.weaponType === 'grenade') this.updateHud();
+    this.updateHud();
   }
 
   attack() {
@@ -514,7 +513,6 @@ export class Combat {
 
   throwGrenade() {
     if (this.player.holstered || this.player.interaction) return;
-    this.weaponType = 'grenade';
     const grenadeData = WEAPONS[this.grenadeIndex];
     const grenade = new THREE.Mesh(
       new THREE.SphereGeometry(.13, 14, 10),
@@ -596,6 +594,7 @@ export class Combat {
 
   updateHud() {
     const weapon = this.currentWeapon;
+    const grenade = WEAPONS[this.grenadeIndex];
     document.getElementById('weapon-name').textContent = weapon.name;
     const detail = document.getElementById('weapon-detail');
     if (weapon.type === 'gun') {
@@ -603,12 +602,10 @@ export class Combat {
         ? this.gunReserve[this.gunIndex]
         : '∞';
       detail.innerHTML = this.reloadingGuns.has(this.gunIndex)
-        ? '<small>RELOADING</small>'
-        : `${this.gunAmmo[this.gunIndex]} <small>/ ${reserve} &nbsp; R RELOAD</small>`;
-    } else if (weapon.type === 'grenade') {
-      detail.innerHTML = '<small>F THROW &nbsp; G TYPE</small>';
+        ? `<small>RELOADING &nbsp;|&nbsp; ${grenade.name} &nbsp; 3 CYCLE &nbsp; F THROW</small>`
+        : `${this.gunAmmo[this.gunIndex]} <small>/ ${reserve} &nbsp; R RELOAD &nbsp;|&nbsp; ${grenade.name} &nbsp; 3 CYCLE &nbsp; F THROW</small>`;
     } else {
-      detail.innerHTML = '<small>LEFT CLICK ATTACK &nbsp; V CYCLE</small>';
+      detail.innerHTML = `<small>LEFT CLICK ATTACK &nbsp; V CYCLE &nbsp;|&nbsp; ${grenade.name} &nbsp; 3 CYCLE &nbsp; F THROW</small>`;
     }
   }
 }

@@ -15,8 +15,8 @@ Open the local address printed by Vite. Click **Enter Simulation** to capture th
 - **W/A/S/D** move; mouse looks
 - **Space** jump; **Shift** sprint; **Ctrl** crouch
 - **Q** holster/equip (holstered view follows in third person)
-- **1 / 2 / 3** select guns / melee / grenades
-- **V** cycle selected gun or melee weapon; **G** cycle grenade types
+- **1 / 2 / 3** select firearms / melee / cycle grenade type
+- **V** cycle selected gun or melee weapon
 - **Left mouse** fire or attack; **Right mouse** aim
 - **R** reload; **F** throw selected grenade
 - **E** interact with a nearby puzzle; **E / Escape** exit

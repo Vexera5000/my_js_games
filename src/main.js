@@ -31,9 +31,9 @@ root.innerHTML = `
         <span><strong>W A S D</strong> Move</span><span><strong>MOUSE</strong> Look</span>
         <span><strong>SPACE</strong> Jump</span><span><strong>SHIFT</strong> Sprint</span>
         <span><strong>CTRL</strong> Crouch</span><span><strong>Q</strong> Holster / equip</span>
-        <span><strong>1 / 2 / 3</strong> Guns / melee / grenades</span><span><strong>V</strong> Cycle weapon</span>
+        <span><strong>1 / 2 / 3</strong> Firearms / melee / cycle grenade</span><span><strong>V</strong> Cycle weapon</span>
         <span><strong>LMB</strong> Fire / melee</span><span><strong>RMB</strong> Aim</span>
-        <span><strong>R</strong> Reload</span><span><strong>F / G</strong> Throw / grenade type</span>
+        <span><strong>R</strong> Reload</span><span><strong>F</strong> Throw selected grenade</span>
         <span><strong>E</strong> Puzzle interaction</span><span><strong>E / ESC</strong> Exit puzzle</span>
       </div>
       <button id="enter-button">ENTER SIMULATION</button>
